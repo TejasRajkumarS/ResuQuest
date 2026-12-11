@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { GameStage, GameSettings, Team, Question, AnswerRecord, ResumeItem } from './types';
 import { RESUME_QUESTIONS, shuffleQuestionOptions } from './data/questions';
 import { soundFx } from './utils/sound';
+import { shuffleArray } from './utils/shuffle';
 
 import { GameSetup } from './components/GameSetup';
 import { ScoreBoard } from './components/ScoreBoard';
@@ -11,6 +12,33 @@ import { TierRankingResults } from './components/TierRankingResults';
 import { QuestionReviewModal } from './components/QuestionReviewModal';
 import { TurnTransitionOverlay } from './components/TurnTransitionOverlay';
 
+const SESSION_STORAGE_KEY = 'RESUME_BATTLE_SESSION';
+const SESSION_VERSION = 1;
+
+interface StoredSession {
+  version: number;
+  stage: GameStage;
+  settings: GameSettings;
+  teams: Team[];
+  teamQuestionsMap: Record<string, Question[]>;
+  currentQuestionIndex: number;
+  currentTeamTurnIndex: number;
+  answerRecords: AnswerRecord[];
+}
+
+function parseStoredSession(raw: string | null): StoredSession | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as Partial<StoredSession>;
+    if (parsed.version !== SESSION_VERSION) return null;
+    if (!Array.isArray(parsed.teams) || parsed.teams.length === 0) return null;
+    if (parsed.stage !== 'playing' && parsed.stage !== 'results') return null;
+    return parsed as StoredSession;
+  } catch {
+    return null;
+  }
+}
+
 export default function App() {
   const [stage, setStage] = useState<GameStage>('setup');
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
@@ -19,7 +47,6 @@ export default function App() {
   const [settings, setSettings] = useState<GameSettings>({
     timerSeconds: 20,
     totalQuestions: 15,
-    gameMode: 'turn_based',
     soundEnabled: true,
   });
 
@@ -56,16 +83,13 @@ export default function App() {
 
   // Check for saved session on mount
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem('RESUME_BATTLE_SESSION');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.teams && parsed.teams.length > 0 && parsed.stage === 'playing') {
-          setHasSavedSession(true);
-        }
-      }
-    } catch {
-      // ignore
+    const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+    if (!raw) return;
+    if (parseStoredSession(raw)) {
+      setHasSavedSession(true);
+    } else {
+      // Stale or incompatible payload: clear it so the facilitator is never stuck.
+      localStorage.removeItem(SESSION_STORAGE_KEY);
     }
   }, []);
 
@@ -74,6 +98,7 @@ export default function App() {
     if (stage === 'playing' || stage === 'results') {
       try {
         const payload = {
+          version: SESSION_VERSION,
           stage,
           settings,
           teams,
@@ -83,7 +108,7 @@ export default function App() {
           answerRecords,
           timestamp: Date.now(),
         };
-        localStorage.setItem('RESUME_BATTLE_SESSION', JSON.stringify(payload));
+        localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(payload));
       } catch {
         // ignore
       }
@@ -92,27 +117,24 @@ export default function App() {
 
   // Restore saved session
   const handleRestoreSession = () => {
-    try {
-      const saved = localStorage.getItem('RESUME_BATTLE_SESSION');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        setSettings(parsed.settings);
-        setTeams(parsed.teams);
-        setTeamQuestionsMap(parsed.teamQuestionsMap);
-        setCurrentQuestionIndex(parsed.currentQuestionIndex);
-        setCurrentTeamTurnIndex(parsed.currentTeamTurnIndex);
-        setAnswerRecords(parsed.answerRecords || []);
-        setStage(parsed.stage || 'playing');
-        setHasSavedSession(false);
-      }
-    } catch {
-      setHasSavedSession(false);
+    const parsed = parseStoredSession(localStorage.getItem(SESSION_STORAGE_KEY));
+    if (!parsed) {
+      handleClearSession();
+      return;
     }
+    setSettings(parsed.settings);
+    setTeams(parsed.teams);
+    setTeamQuestionsMap(parsed.teamQuestionsMap);
+    setCurrentQuestionIndex(parsed.currentQuestionIndex);
+    setCurrentTeamTurnIndex(parsed.currentTeamTurnIndex);
+    setAnswerRecords(parsed.answerRecords || []);
+    setStage(parsed.stage);
+    setHasSavedSession(false);
   };
 
   const handleClearSession = () => {
     try {
-      localStorage.removeItem('RESUME_BATTLE_SESSION');
+      localStorage.removeItem(SESSION_STORAGE_KEY);
     } catch {
       // ignore
     }
@@ -142,9 +164,7 @@ export default function App() {
     }));
 
     // Shuffle options across A, B, C, D and shuffle full bank of 90+ unique questions
-    const shuffledPool = RESUME_QUESTIONS
-      .map(q => shuffleQuestionOptions(q))
-      .sort(() => Math.random() - 0.5);
+    const shuffledPool = shuffleArray(RESUME_QUESTIONS.map((q) => shuffleQuestionOptions(q)));
     const questionsPerTeam = newSettings.totalQuestions; // Default: 15
     const qMap: Record<string, Question[]> = {};
 
@@ -319,6 +339,7 @@ export default function App() {
               roundNumber={currentQuestionIndex + 1}
               totalRounds={settings.totalQuestions}
               timerDuration={settings.timerSeconds}
+              timerArmed={!showTurnTransition}
               onAnswerSubmit={handleAnswerSubmit}
               onNextQuestion={handleNextQuestion}
               isRoundComplete={!!lastAnswerResult}

@@ -1,6 +1,4 @@
-export type GameStage = 'intro' | 'setup' | 'playing' | 'round_recap' | 'results' | 'review';
-
-export type GameMode = 'turn_based' | 'all_teams';
+export type GameStage = 'setup' | 'playing' | 'results';
 
 export interface ResumeItem {
   id: string;
@@ -57,7 +55,6 @@ export interface TierInfo {
 export interface GameSettings {
   timerSeconds: number;
   totalQuestions: number;
-  gameMode: GameMode;
   soundEnabled: boolean;
 }
 

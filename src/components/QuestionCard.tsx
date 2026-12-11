@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowRight,
@@ -16,6 +16,7 @@ interface QuestionCardProps {
   roundNumber: number;
   totalRounds: number;
   timerDuration: number;
+  timerArmed: boolean;
   onAnswerSubmit: (selectedOption: number, timeSpent: number) => void;
   onNextQuestion: () => void;
   isRoundComplete: boolean;
@@ -32,6 +33,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
   roundNumber,
   totalRounds,
   timerDuration,
+  timerArmed,
   onAnswerSubmit,
   onNextQuestion,
   isRoundComplete,
@@ -42,42 +44,59 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [hasSubmitted, setHasSubmitted] = useState(false);
+  const startedAtRef = useRef(0);
+  const deadlineRef = useRef(0);
+  const submittedRef = useRef(false);
 
   useEffect(() => {
     setTimeLeft(timerDuration);
     setElapsedSeconds(0);
     setSelectedOption(null);
     setHasSubmitted(false);
+    submittedRef.current = false;
+    deadlineRef.current = 0;
+    startedAtRef.current = 0;
   }, [question.id, currentTeam.id, timerDuration]);
 
+  // Arm the clock only after the turn-transition overlay dismisses,
+  // so no thinking time burns underneath it.
   useEffect(() => {
-    if (hasSubmitted || isRoundComplete) return;
+    if (!timerArmed || hasSubmitted || startedAtRef.current !== 0) return;
+    startedAtRef.current = Date.now();
+    deadlineRef.current = Date.now() + timerDuration * 1000;
+  }, [timerArmed, hasSubmitted, timerDuration]);
+
+  useEffect(() => {
+    if (!timerArmed || hasSubmitted || isRoundComplete || startedAtRef.current === 0) return;
 
     if (isUntimed) {
       const interval = window.setInterval(() => {
-        setElapsedSeconds((previous) => previous + 1);
+        setElapsedSeconds(Math.floor((Date.now() - startedAtRef.current) / 1000));
       }, 1000);
       return () => window.clearInterval(interval);
     }
 
-    if (timeLeft <= 0) {
-      setHasSubmitted(true);
-      onAnswerSubmit(-1, timerDuration);
-      return;
-    }
-
     const interval = window.setInterval(() => {
-      setTimeLeft((previous) => Math.max(0, previous - 1));
-    }, 1000);
+      const remaining = Math.max(0, Math.ceil((deadlineRef.current - Date.now()) / 1000));
+      setTimeLeft(remaining);
+      if (remaining <= 0 && !submittedRef.current) {
+        submittedRef.current = true;
+        setHasSubmitted(true);
+        onAnswerSubmit(-1, timerDuration);
+      }
+    }, 200);
 
     return () => window.clearInterval(interval);
-  }, [timeLeft, hasSubmitted, isRoundComplete, onAnswerSubmit, timerDuration, isUntimed]);
+  }, [timerArmed, hasSubmitted, isRoundComplete, onAnswerSubmit, timerDuration, isUntimed]);
 
   const handleSelectOption = (index: number) => {
-    if (hasSubmitted || isRoundComplete) return;
+    if (hasSubmitted || isRoundComplete || submittedRef.current) return;
+    submittedRef.current = true;
     setSelectedOption(index);
     setHasSubmitted(true);
-    const timeSpent = isUntimed ? elapsedSeconds : timerDuration - timeLeft;
+    const timeSpent = isUntimed
+      ? Math.floor((Date.now() - startedAtRef.current) / 1000)
+      : Math.min(timerDuration, Math.max(0, timerDuration - timeLeft));
     onAnswerSubmit(index, timeSpent);
   };
 
@@ -140,10 +159,12 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
                 : 'border-line bg-white text-brand-800'
             }`}
             role="timer"
-            aria-live="polite"
           >
             <Clock3 className="h-4 w-4" aria-hidden="true" />
-            <span>{isUntimed ? 'No time limit' : `${timeLeft} seconds left`}</span>
+            <span aria-hidden="true">{isUntimed ? 'No time limit' : `${timeLeft} seconds left`}</span>
+            <span className="sr-only" aria-live="polite">
+              {isTimerCritical && !hasSubmitted ? '5 seconds remaining' : ''}
+            </span>
           </div>
         </div>
 

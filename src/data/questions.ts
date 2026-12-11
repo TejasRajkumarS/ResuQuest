@@ -1,20 +1,17 @@
 import { Question } from '../types';
+import { shuffleArray } from '../utils/shuffle';
 
 /**
- * Shuffles the options array of a question using Fisher-Yates shuffle
- * and correctly updates the `correctAnswer` index.
+ * Shuffles the options array of a question and correctly updates
+ * the `correctAnswer` index.
  */
 export const shuffleQuestionOptions = (q: Question): Question => {
-  const optionsWithMeta = q.options.map((optionText, idx) => ({
-    text: optionText,
-    isCorrect: idx === q.correctAnswer,
-  }));
-
-  // Fisher-Yates shuffle algorithm
-  for (let i = optionsWithMeta.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [optionsWithMeta[i], optionsWithMeta[j]] = [optionsWithMeta[j], optionsWithMeta[i]];
-  }
+  const optionsWithMeta = shuffleArray(
+    q.options.map((optionText, idx) => ({
+      text: optionText,
+      isCorrect: idx === q.correctAnswer,
+    })),
+  );
 
   const newOptions = optionsWithMeta.map((o) => o.text);
   const newCorrectAnswer = optionsWithMeta.findIndex((o) => o.isCorrect);

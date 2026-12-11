@@ -12,6 +12,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { GameSettings } from '../types';
+import { shuffleArray } from '../utils/shuffle';
 
 interface GameSetupProps {
   onStartGame: (teamNames: string[], settings: GameSettings) => void;
@@ -74,7 +75,7 @@ export const GameSetup: React.FC<GameSetupProps> = ({
   };
 
   const randomizeNames = () => {
-    const shuffled = [...PRESET_NAMES_POOL].sort(() => Math.random() - 0.5);
+    const shuffled = shuffleArray(PRESET_NAMES_POOL);
     setTeamNames(shuffled.slice(0, teamCount));
   };
 
@@ -85,7 +86,6 @@ export const GameSetup: React.FC<GameSetupProps> = ({
     onStartGame(validNames, {
       timerSeconds,
       totalQuestions,
-      gameMode: 'turn_based',
       soundEnabled: defaultSound,
     });
   };
