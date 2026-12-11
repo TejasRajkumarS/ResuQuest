@@ -1,0 +1,39 @@
+[
+  {
+    "id": 201,
+    "question": "CUSTOM BANK QUESTION 1: Which option is correct?",
+    "category": "Action Verbs",
+    "options": [
+      "Wrong A",
+      "Right answer",
+      "Wrong C",
+      "Wrong D"
+    ],
+    "correctAnswer": 1,
+    "explanation": "Custom facilitator content for testing.",
+    "resumeImpact": {
+      "unlockedTitle": "Custom unlock 1",
+      "unlockedDescription": "Test impact.",
+      "points": 100,
+      "category": "experience"
+    }
+  },
+  {
+    "id": 201,
+    "question": "CUSTOM BANK QUESTION 1: Which option is correct?",
+    "category": "Action Verbs",
+    "options": [
+      "only",
+      "three",
+      "options"
+    ],
+    "correctAnswer": 1,
+    "explanation": "Custom facilitator content for testing.",
+    "resumeImpact": {
+      "unlockedTitle": "Custom unlock 1",
+      "unlockedDescription": "Test impact.",
+      "points": 100,
+      "category": "experience"
+    }
+  }
+]

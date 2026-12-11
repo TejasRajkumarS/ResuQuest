@@ -1,16 +1,16 @@
-import React from 'react';
-import { Team } from '../types';
-import { FileText, RotateCcw, Trophy, Volume2, VolumeX } from 'lucide-react';
+import React from 'react'
+import { Team } from '../types'
+import { FileText, RotateCcw, Trophy, Volume2, VolumeX } from 'lucide-react'
 
 interface ScoreBoardProps {
-  teams: Team[];
-  activeTeamId: string;
-  currentQuestionIndex: number;
-  totalQuestions: number;
-  onOpenResumePreview: (teamId: string) => void;
-  soundEnabled: boolean;
-  onToggleSound: () => void;
-  onRestart: () => void;
+  teams: Team[]
+  activeTeamId: string
+  currentQuestionIndex: number
+  totalQuestions: number
+  onOpenResumePreview: (teamId: string) => void
+  soundEnabled: boolean
+  onToggleSound: () => void
+  onRestart: () => void
 }
 
 export const ScoreBoard: React.FC<ScoreBoardProps> = ({
@@ -23,7 +23,7 @@ export const ScoreBoard: React.FC<ScoreBoardProps> = ({
   onToggleSound,
   onRestart,
 }) => {
-  const rankedTeamIds = [...teams].sort((a, b) => b.score - a.score).map((team) => team.id);
+  const rankedTeamIds = [...teams].sort((a, b) => b.score - a.score).map((team) => team.id)
 
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-paper-raised">
@@ -34,7 +34,9 @@ export const ScoreBoard: React.FC<ScoreBoardProps> = ({
               RQ
             </span>
             <div className="min-w-0">
-              <p className="truncate text-sm font-extrabold tracking-[-0.01em] text-brand-900">ResuQuest</p>
+              <p className="truncate text-sm font-extrabold tracking-[-0.01em] text-brand-900">
+                ResuQuest
+              </p>
               <p className="tabular-nums mt-0.5 text-[0.68rem] font-bold uppercase tracking-[0.09em] text-ink-soft">
                 Round {currentQuestionIndex + 1} of {totalQuestions}
               </p>
@@ -49,7 +51,11 @@ export const ScoreBoard: React.FC<ScoreBoardProps> = ({
               aria-label={soundEnabled ? 'Turn sound off' : 'Turn sound on'}
               title={soundEnabled ? 'Turn sound off' : 'Turn sound on'}
             >
-              {soundEnabled ? <Volume2 className="h-4 w-4" aria-hidden="true" /> : <VolumeX className="h-4 w-4" aria-hidden="true" />}
+              {soundEnabled ? (
+                <Volume2 className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <VolumeX className="h-4 w-4" aria-hidden="true" />
+              )}
             </button>
             <button
               type="button"
@@ -63,11 +69,14 @@ export const ScoreBoard: React.FC<ScoreBoardProps> = ({
           </div>
         </div>
 
-        <div className="no-scrollbar -mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 lg:mx-0 lg:flex-1 lg:justify-center lg:overflow-visible lg:pb-0" role="list">
+        <div
+          className="no-scrollbar -mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 lg:mx-0 lg:flex-1 lg:justify-center lg:overflow-visible lg:pb-0"
+          role="list"
+        >
           {teams.map((team) => {
-            const isActive = team.id === activeTeamId;
-            const rank = rankedTeamIds.indexOf(team.id) + 1;
-            const isLeader = rank === 1 && team.score > 0;
+            const isActive = team.id === activeTeamId
+            const rank = rankedTeamIds.indexOf(team.id) + 1
+            const isLeader = rank === 1 && team.score > 0
 
             return (
               <button
@@ -90,14 +99,26 @@ export const ScoreBoard: React.FC<ScoreBoardProps> = ({
                 >
                   {team.name.charAt(0).toUpperCase()}
                 </span>
-                <span className="max-w-[80px] truncate text-xs font-bold hidden sm:inline">{team.name}</span>
-                {isLeader && <Trophy className="h-3.5 w-3.5 shrink-0 text-[#d2a84d]" aria-label="Current leader" />}
-                <span className={`tabular-nums text-xs font-black ${isActive ? 'text-brand-100' : 'text-brand-700'}`}>
+                <span className="max-w-[80px] truncate text-xs font-bold hidden sm:inline">
+                  {team.name}
+                </span>
+                {isLeader && (
+                  <Trophy
+                    className="h-3.5 w-3.5 shrink-0 text-[#d2a84d]"
+                    aria-label="Current leader"
+                  />
+                )}
+                <span
+                  className={`tabular-nums text-xs font-black ${isActive ? 'text-brand-100' : 'text-brand-700'}`}
+                >
                   {team.score}
                 </span>
-                <FileText className={`h-3.5 w-3.5 shrink-0 ${isActive ? 'text-white/65' : 'text-ink-soft/65'}`} aria-hidden="true" />
+                <FileText
+                  className={`h-3.5 w-3.5 shrink-0 ${isActive ? 'text-white/65' : 'text-ink-soft/65'}`}
+                  aria-hidden="true"
+                />
               </button>
-            );
+            )
           })}
         </div>
 
@@ -109,7 +130,11 @@ export const ScoreBoard: React.FC<ScoreBoardProps> = ({
             aria-label={soundEnabled ? 'Turn sound off' : 'Turn sound on'}
             title={soundEnabled ? 'Turn sound off' : 'Turn sound on'}
           >
-            {soundEnabled ? <Volume2 className="h-5 w-5" aria-hidden="true" /> : <VolumeX className="h-5 w-5" aria-hidden="true" />}
+            {soundEnabled ? (
+              <Volume2 className="h-5 w-5" aria-hidden="true" />
+            ) : (
+              <VolumeX className="h-5 w-5" aria-hidden="true" />
+            )}
           </button>
           <button
             type="button"
@@ -123,5 +148,5 @@ export const ScoreBoard: React.FC<ScoreBoardProps> = ({
         </div>
       </div>
     </header>
-  );
-};
+  )
+}

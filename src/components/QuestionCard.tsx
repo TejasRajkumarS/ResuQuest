@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {
   AlertCircle,
   ArrowRight,
@@ -7,24 +7,25 @@ import {
   FileCheck2,
   Flame,
   XCircle,
-} from 'lucide-react';
-import { Question, Team } from '../types';
+} from 'lucide-react'
+import { Question, Team } from '../types'
+import { pointsForCorrectAnswer } from '../game/scoring'
 
 interface QuestionCardProps {
-  question: Question;
-  currentTeam: Team;
-  roundNumber: number;
-  totalRounds: number;
-  timerDuration: number;
-  timerArmed: boolean;
-  onAnswerSubmit: (selectedOption: number, timeSpent: number) => void;
-  onNextQuestion: () => void;
-  isRoundComplete: boolean;
+  question: Question
+  currentTeam: Team
+  roundNumber: number
+  totalRounds: number
+  timerDuration: number
+  timerArmed: boolean
+  onAnswerSubmit: (selectedOption: number, timeSpent: number) => void
+  onNextQuestion: () => void
+  isRoundComplete: boolean
   lastAnswerResult?: {
-    isCorrect: boolean;
-    selectedOption: number;
-    unlockedImpact?: Question['resumeImpact'];
-  };
+    isCorrect: boolean
+    selectedOption: number
+    unlockedImpact?: Question['resumeImpact']
+  }
 }
 
 export const QuestionCard: React.FC<QuestionCardProps> = ({
@@ -39,102 +40,101 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
   isRoundComplete,
   lastAnswerResult,
 }) => {
-  const isUntimed = timerDuration === 0;
-  const [timeLeft, setTimeLeft] = useState(timerDuration);
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
-  const [selectedOption, setSelectedOption] = useState<number | null>(null);
-  const [hasSubmitted, setHasSubmitted] = useState(false);
-  const startedAtRef = useRef(0);
-  const deadlineRef = useRef(0);
-  const submittedRef = useRef(false);
+  const isUntimed = timerDuration === 0
+  const [timeLeft, setTimeLeft] = useState(timerDuration)
+  const [selectedOption, setSelectedOption] = useState<number | null>(null)
+  const [hasSubmitted, setHasSubmitted] = useState(false)
+  const startedAtRef = useRef(0)
+  const deadlineRef = useRef(0)
+  const submittedRef = useRef(false)
 
   useEffect(() => {
-    setTimeLeft(timerDuration);
-    setElapsedSeconds(0);
-    setSelectedOption(null);
-    setHasSubmitted(false);
-    submittedRef.current = false;
-    deadlineRef.current = 0;
-    startedAtRef.current = 0;
-  }, [question.id, currentTeam.id, timerDuration]);
+    setTimeLeft(timerDuration)
+    setSelectedOption(null)
+    setHasSubmitted(false)
+    submittedRef.current = false
+    deadlineRef.current = 0
+    startedAtRef.current = 0
+  }, [question.id, currentTeam.id, timerDuration])
 
   // Arm the clock only after the turn-transition overlay dismisses,
   // so no thinking time burns underneath it.
   useEffect(() => {
-    if (!timerArmed || hasSubmitted || startedAtRef.current !== 0) return;
-    startedAtRef.current = Date.now();
-    deadlineRef.current = Date.now() + timerDuration * 1000;
-  }, [timerArmed, hasSubmitted, timerDuration]);
+    if (!timerArmed || hasSubmitted || startedAtRef.current !== 0) return
+    startedAtRef.current = Date.now()
+    deadlineRef.current = Date.now() + timerDuration * 1000
+  }, [timerArmed, hasSubmitted, timerDuration])
 
   useEffect(() => {
-    if (!timerArmed || hasSubmitted || isRoundComplete || startedAtRef.current === 0) return;
+    if (!timerArmed || hasSubmitted || isRoundComplete || startedAtRef.current === 0) return
 
-    if (isUntimed) {
-      const interval = window.setInterval(() => {
-        setElapsedSeconds(Math.floor((Date.now() - startedAtRef.current) / 1000));
-      }, 1000);
-      return () => window.clearInterval(interval);
-    }
+    if (isUntimed) return
 
     const interval = window.setInterval(() => {
-      const remaining = Math.max(0, Math.ceil((deadlineRef.current - Date.now()) / 1000));
-      setTimeLeft(remaining);
+      const remaining = Math.max(0, Math.ceil((deadlineRef.current - Date.now()) / 1000))
+      setTimeLeft(remaining)
       if (remaining <= 0 && !submittedRef.current) {
-        submittedRef.current = true;
-        setHasSubmitted(true);
-        onAnswerSubmit(-1, timerDuration);
+        submittedRef.current = true
+        setHasSubmitted(true)
+        onAnswerSubmit(-1, timerDuration)
       }
-    }, 200);
+    }, 200)
 
-    return () => window.clearInterval(interval);
-  }, [timerArmed, hasSubmitted, isRoundComplete, onAnswerSubmit, timerDuration, isUntimed]);
+    return () => window.clearInterval(interval)
+  }, [timerArmed, hasSubmitted, isRoundComplete, onAnswerSubmit, timerDuration, isUntimed])
 
-  const handleSelectOption = (index: number) => {
-    if (hasSubmitted || isRoundComplete || submittedRef.current) return;
-    submittedRef.current = true;
-    setSelectedOption(index);
-    setHasSubmitted(true);
-    const timeSpent = isUntimed
-      ? Math.floor((Date.now() - startedAtRef.current) / 1000)
-      : Math.min(timerDuration, Math.max(0, timerDuration - timeLeft));
-    onAnswerSubmit(index, timeSpent);
-  };
+  const handleSelectOption = useCallback(
+    (index: number) => {
+      if (!timerArmed || hasSubmitted || isRoundComplete || submittedRef.current) return
+      submittedRef.current = true
+      setSelectedOption(index)
+      setHasSubmitted(true)
+      const timeSpent = isUntimed
+        ? Math.floor((Date.now() - startedAtRef.current) / 1000)
+        : Math.min(timerDuration, Math.max(0, timerDuration - timeLeft))
+      onAnswerSubmit(index, timeSpent)
+    },
+    [timerArmed, hasSubmitted, isRoundComplete, isUntimed, timeLeft, timerDuration, onAnswerSubmit],
+  )
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
-        return;
+      const target = event.target as HTMLElement
+      if (
+        target &&
+        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+      ) {
+        return
       }
 
       if (hasSubmitted) {
         if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault();
-          onNextQuestion();
+          event.preventDefault()
+          onNextQuestion()
         }
-        return;
+        return
       }
 
-      let optionIndex: number | null = null;
-      if (event.key === '1' || event.key.toLowerCase() === 'a') optionIndex = 0;
-      if (event.key === '2' || event.key.toLowerCase() === 'b') optionIndex = 1;
-      if (event.key === '3' || event.key.toLowerCase() === 'c') optionIndex = 2;
-      if (event.key === '4' || event.key.toLowerCase() === 'd') optionIndex = 3;
+      let optionIndex: number | null = null
+      if (event.key === '1' || event.key.toLowerCase() === 'a') optionIndex = 0
+      if (event.key === '2' || event.key.toLowerCase() === 'b') optionIndex = 1
+      if (event.key === '3' || event.key.toLowerCase() === 'c') optionIndex = 2
+      if (event.key === '4' || event.key.toLowerCase() === 'd') optionIndex = 3
 
       if (optionIndex !== null && optionIndex < question.options.length) {
-        event.preventDefault();
-        handleSelectOption(optionIndex);
+        event.preventDefault()
+        handleSelectOption(optionIndex)
       }
-    };
+    }
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [hasSubmitted, isRoundComplete, question.options, onNextQuestion]);
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [hasSubmitted, isRoundComplete, question.options, onNextQuestion, handleSelectOption])
 
-  const isTimerCritical = !isUntimed && timeLeft <= 5;
-  const roundProgress = Math.min(100, Math.max(0, (roundNumber / Math.max(totalRounds, 1)) * 100));
-  const timedOut = lastAnswerResult?.selectedOption === -1;
-  const earnedPoints = question.resumeImpact.points + (currentTeam.streak > 1 ? currentTeam.streak * 25 : 0);
+  const isTimerCritical = !isUntimed && timeLeft <= 5
+  const roundProgress = Math.min(100, Math.max(0, (roundNumber / Math.max(totalRounds, 1)) * 100))
+  const timedOut = lastAnswerResult?.selectedOption === -1
+  const earnedPoints = pointsForCorrectAnswer(question, currentTeam.streak)
 
   return (
     <div className="w-full px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
@@ -161,7 +161,9 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
             role="timer"
           >
             <Clock3 className="h-4 w-4" aria-hidden="true" />
-            <span aria-hidden="true">{isUntimed ? 'No time limit' : `${timeLeft} seconds left`}</span>
+            <span aria-hidden="true">
+              {isUntimed ? 'No time limit' : `${timeLeft} seconds left`}
+            </span>
             <span className="sr-only" aria-live="polite">
               {isTimerCritical && !hasSubmitted ? '5 seconds remaining' : ''}
             </span>
@@ -169,12 +171,17 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
         </div>
 
         <div className="mb-5 h-1 overflow-hidden rounded-full bg-brand-100" aria-hidden="true">
-          <div className="h-full bg-brand-600 transition-[width] duration-300" style={{ width: `${roundProgress}%` }} />
+          <div
+            className="h-full bg-brand-600 transition-[width] duration-300"
+            style={{ width: `${roundProgress}%` }}
+          />
         </div>
 
         <section className="overflow-hidden rounded-[16px] border border-line bg-paper-raised shadow-[0_18px_45px_rgba(4,51,47,0.08)]">
           <div className="border-b border-line px-5 py-6 sm:px-8 sm:py-8">
-            <p className="rq-eyebrow">Round {roundNumber} of {totalRounds}</p>
+            <p className="rq-eyebrow">
+              Round {roundNumber} of {totalRounds}
+            </p>
             <h1 className="mt-3 max-w-3xl text-xl font-extrabold leading-[1.35] tracking-[-0.02em] text-brand-900 sm:text-2xl lg:text-[1.75rem]">
               {question.question}
             </h1>
@@ -185,17 +192,18 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
               <legend className="sr-only">Answer choices</legend>
               <div className="space-y-2.5">
                 {question.options.map((optionText, index) => {
-                  const isCorrect = index === question.correctAnswer;
-                  const isSelected = index === selectedOption;
-                  let optionClass = 'border-line bg-white text-ink hover:border-brand-200 hover:bg-brand-50';
+                  const isCorrect = index === question.correctAnswer
+                  const isSelected = index === selectedOption
+                  let optionClass =
+                    'border-line bg-white text-ink hover:border-brand-200 hover:bg-brand-50'
 
                   if (hasSubmitted) {
                     if (isCorrect) {
-                      optionClass = 'border-brand-500 bg-brand-50 text-brand-900';
+                      optionClass = 'border-brand-500 bg-brand-50 text-brand-900'
                     } else if (isSelected) {
-                      optionClass = 'border-[#c98578] bg-[#f9ebe7] text-[#6f2f26]';
+                      optionClass = 'border-[#c98578] bg-[#f9ebe7] text-[#6f2f26]'
                     } else {
-                      optionClass = 'border-line bg-[#f7f6f1] text-ink-soft/65';
+                      optionClass = 'border-line bg-[#f7f6f1] text-ink-soft/65'
                     }
                   }
 
@@ -212,17 +220,19 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
                           hasSubmitted && isCorrect
                             ? 'border-brand-700 bg-brand-700 text-white'
                             : hasSubmitted && isSelected
-                            ? 'border-[#a94436] bg-[#a94436] text-white'
-                            : 'border-line bg-paper-deep text-brand-800'
+                              ? 'border-[#a94436] bg-[#a94436] text-white'
+                              : 'border-line bg-paper-deep text-brand-800'
                         }`}
                         aria-hidden="true"
                       >
                         {String.fromCharCode(65 + index)}
                       </span>
                       <span className="flex-1 text-sm font-semibold leading-6">{optionText}</span>
-                      <span className="hidden text-[0.65rem] font-bold text-ink-soft/65 sm:inline">{index + 1}</span>
+                      <span className="hidden text-[0.65rem] font-bold text-ink-soft/65 sm:inline">
+                        {index + 1}
+                      </span>
                     </button>
-                  );
+                  )
                 })}
               </div>
             </fieldset>
@@ -232,22 +242,35 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div className="flex items-start gap-3">
                     {lastAnswerResult.isCorrect ? (
-                      <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-brand-600" aria-hidden="true" />
+                      <CheckCircle2
+                        className="mt-0.5 h-6 w-6 shrink-0 text-brand-600"
+                        aria-hidden="true"
+                      />
                     ) : timedOut ? (
-                      <AlertCircle className="mt-0.5 h-6 w-6 shrink-0 text-[#a94436]" aria-hidden="true" />
+                      <AlertCircle
+                        className="mt-0.5 h-6 w-6 shrink-0 text-[#a94436]"
+                        aria-hidden="true"
+                      />
                     ) : (
-                      <XCircle className="mt-0.5 h-6 w-6 shrink-0 text-[#a94436]" aria-hidden="true" />
+                      <XCircle
+                        className="mt-0.5 h-6 w-6 shrink-0 text-[#a94436]"
+                        aria-hidden="true"
+                      />
                     )}
                     <div>
                       <h2 className="text-lg font-extrabold text-brand-900">
-                        {lastAnswerResult.isCorrect ? 'Correct answer' : timedOut ? 'Time expired' : 'Not quite'}
+                        {lastAnswerResult.isCorrect
+                          ? 'Correct answer'
+                          : timedOut
+                            ? 'Time expired'
+                            : 'Not quite'}
                       </h2>
                       <p className="mt-1 text-xs leading-5 text-ink-soft">
                         {lastAnswerResult.isCorrect
                           ? `That earns ${earnedPoints} points for ${currentTeam.name}.`
                           : timedOut
-                          ? 'No points were added. Review the correct answer before continuing.'
-                          : 'No points were added. Review the rationale before continuing.'}
+                            ? 'No points were added. Review the correct answer before continuing.'
+                            : 'No points were added. Review the rationale before continuing.'}
                       </p>
                     </div>
                   </div>
@@ -263,7 +286,9 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
                       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] bg-brand-700 text-[0.68rem] font-black text-white">
                         {String.fromCharCode(65 + question.correctAnswer)}
                       </span>
-                      <p className="text-sm font-bold leading-6 text-brand-900">{question.options[question.correctAnswer]}</p>
+                      <p className="text-sm font-bold leading-6 text-brand-900">
+                        {question.options[question.correctAnswer]}
+                      </p>
                     </div>
                   </div>
                 )}
@@ -275,11 +300,20 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
 
                 {lastAnswerResult.isCorrect && (
                   <div className="mt-4 flex items-start gap-3 rounded-[10px] border border-[#d9c895] bg-[#fbf6e5] p-4">
-                    <FileCheck2 className="mt-0.5 h-5 w-5 shrink-0 text-[#8b6b1f]" aria-hidden="true" />
+                    <FileCheck2
+                      className="mt-0.5 h-5 w-5 shrink-0 text-[#8b6b1f]"
+                      aria-hidden="true"
+                    />
                     <div>
-                      <p className="text-xs font-extrabold uppercase tracking-[0.08em] text-[#795b18]">Resume unlock</p>
-                      <p className="mt-1 text-sm font-extrabold text-brand-900">{question.resumeImpact.unlockedTitle}</p>
-                      <p className="mt-1 text-xs leading-5 text-ink-soft">{question.resumeImpact.unlockedDescription}</p>
+                      <p className="text-xs font-extrabold uppercase tracking-[0.08em] text-[#795b18]">
+                        Resume unlock
+                      </p>
+                      <p className="mt-1 text-sm font-extrabold text-brand-900">
+                        {question.resumeImpact.unlockedTitle}
+                      </p>
+                      <p className="mt-1 text-xs leading-5 text-ink-soft">
+                        {question.resumeImpact.unlockedDescription}
+                      </p>
                     </div>
                   </div>
                 )}
@@ -295,7 +329,11 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
 
                 <div className="mt-7 flex flex-col-reverse gap-3 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
                   <p className="text-[0.7rem] font-semibold text-ink-soft">
-                    Press <kbd className="rounded-[4px] border border-line bg-paper px-1.5 py-0.5 font-bold text-brand-800">Enter</kbd> to continue
+                    Press{' '}
+                    <kbd className="rounded-[4px] border border-line bg-paper px-1.5 py-0.5 font-bold text-brand-800">
+                      Enter
+                    </kbd>{' '}
+                    to continue
                   </p>
                   <button type="button" onClick={onNextQuestion} className="rq-button-primary">
                     Continue
@@ -315,5 +353,5 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
         </section>
       </div>
     </div>
-  );
-};
+  )
+}

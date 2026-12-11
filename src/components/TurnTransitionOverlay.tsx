@@ -1,17 +1,17 @@
-import React, { useEffect } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
-import { ArrowRight, Users } from 'lucide-react';
-import { Team } from '../types';
-import { soundFx } from '../utils/sound';
+import React, { useEffect } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
+import { ArrowRight, Users } from 'lucide-react'
+import { Team } from '../types'
+import { soundFx } from '../utils/sound'
 
 interface TurnTransitionOverlayProps {
-  activeTeam: Team;
-  roundNumber: number;
-  totalRounds: number;
-  teamTurnIndex: number;
-  totalTeams: number;
-  isVisible: boolean;
-  onDismiss: () => void;
+  activeTeam: Team
+  roundNumber: number
+  totalRounds: number
+  teamTurnIndex: number
+  totalTeams: number
+  isVisible: boolean
+  onDismiss: () => void
 }
 
 export const TurnTransitionOverlay: React.FC<TurnTransitionOverlayProps> = ({
@@ -24,26 +24,26 @@ export const TurnTransitionOverlay: React.FC<TurnTransitionOverlayProps> = ({
   onDismiss,
 }) => {
   useEffect(() => {
-    if (!isVisible) return;
+    if (!isVisible) return
 
-    soundFx.playTurnSwitch();
-    const timer = window.setTimeout(onDismiss, 2800);
+    soundFx.playTurnSwitch()
+    const timer = window.setTimeout(onDismiss, 2800)
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Enter' || event.key === ' ' || event.key === 'Escape') {
-        event.preventDefault();
-        onDismiss();
+        event.preventDefault()
+        onDismiss()
       }
-    };
+    }
 
-    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keydown', handleKeyDown)
     return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [isVisible, onDismiss]);
+      window.clearTimeout(timer)
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [isVisible, onDismiss])
 
-  if (!isVisible) return null;
+  if (!isVisible) return null
 
   return (
     <AnimatePresence>
@@ -68,23 +68,35 @@ export const TurnTransitionOverlay: React.FC<TurnTransitionOverlayProps> = ({
         >
           <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.1em] text-brand-200">
             <Users className="h-4 w-4" aria-hidden="true" />
-            <span>Team {teamTurnIndex + 1} of {totalTeams}</span>
+            <span>
+              Team {teamTurnIndex + 1} of {totalTeams}
+            </span>
           </div>
 
           <p className="mt-8 text-sm leading-6 text-white/65">Pass the screen to</p>
-          <h2 id="turn-transition-title" className="mt-1 text-3xl font-extrabold tracking-[-0.03em]">
+          <h2
+            id="turn-transition-title"
+            className="mt-1 text-3xl font-extrabold tracking-[-0.03em]"
+          >
             {activeTeam.name}
           </h2>
           <p className="mt-4 text-sm leading-6 text-white/65">
-            Round {roundNumber} of {totalRounds} is ready. The timer starts when the next team begins.
+            Round {roundNumber} of {totalRounds} is ready. The timer starts when the next team
+            begins.
           </p>
 
           <div className="mt-7 flex items-center justify-between border-t border-white/12 pt-5">
             <div>
-              <p className="text-[0.65rem] font-extrabold uppercase tracking-[0.1em] text-brand-200">Current score</p>
+              <p className="text-[0.65rem] font-extrabold uppercase tracking-[0.1em] text-brand-200">
+                Current score
+              </p>
               <p className="tabular-nums mt-1 text-xl font-black">{activeTeam.score} points</p>
             </div>
-            <button type="button" onClick={onDismiss} className="rq-button-primary !border-white !bg-white !text-brand-900 hover:!bg-brand-50">
+            <button
+              type="button"
+              onClick={onDismiss}
+              className="rq-button-primary !border-white !bg-white !text-brand-900 hover:!bg-brand-50"
+            >
               Begin turn
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -96,5 +108,5 @@ export const TurnTransitionOverlay: React.FC<TurnTransitionOverlayProps> = ({
         </motion.div>
       </motion.div>
     </AnimatePresence>
-  );
-};
+  )
+}

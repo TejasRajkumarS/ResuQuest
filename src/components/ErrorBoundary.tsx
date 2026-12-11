@@ -1,43 +1,43 @@
-import React, { Component, ErrorInfo, ReactNode } from 'react';
-import { AlertTriangle, RotateCcw, RefreshCw } from 'lucide-react';
+import React, { Component, ErrorInfo, ReactNode } from 'react'
+import { AlertTriangle, RotateCcw, RefreshCw } from 'lucide-react'
 
 interface Props {
-  children: ReactNode;
+  children: ReactNode
 }
 
 interface State {
-  hasError: boolean;
-  error: Error | null;
-  errorInfo: ErrorInfo | null;
+  hasError: boolean
+  error: Error | null
+  errorInfo: ErrorInfo | null
 }
 
 export class ErrorBoundary extends Component<Props, State> {
   constructor(props: Props) {
-    super(props);
+    super(props)
     this.state = {
       hasError: false,
       error: null,
       errorInfo: null,
-    };
+    }
   }
 
   public static getDerivedStateFromError(error: Error): State {
-    return { hasError: true, error, errorInfo: null };
+    return { hasError: true, error, errorInfo: null }
   }
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    console.error('Uncaught error caught by ErrorBoundary:', error, errorInfo);
-    this.setState({ errorInfo });
+    console.error('Uncaught error caught by ErrorBoundary:', error, errorInfo)
+    this.setState({ errorInfo })
   }
 
   private handleReset = () => {
     try {
-      localStorage.removeItem('RESUME_BATTLE_SESSION');
+      localStorage.removeItem('RESUME_BATTLE_SESSION')
     } catch {
       // ignore
     }
-    window.location.reload();
-  };
+    window.location.reload()
+  }
 
   public render() {
     if (this.state.hasError) {
@@ -49,9 +49,12 @@ export class ErrorBoundary extends Component<Props, State> {
             </div>
 
             <div className="space-y-1.5">
-              <h2 className="text-lg font-extrabold tracking-[-0.02em] text-brand-900">Something went wrong</h2>
+              <h2 className="text-lg font-extrabold tracking-[-0.02em] text-brand-900">
+                Something went wrong
+              </h2>
               <p className="text-xs leading-5 text-ink-soft">
-                The app hit an unexpected error. Reload the page, or clear the saved session and start again.
+                The app hit an unexpected error. Reload the page, or clear the saved session and
+                start again.
               </p>
             </div>
 
@@ -78,9 +81,9 @@ export class ErrorBoundary extends Component<Props, State> {
             </div>
           </div>
         </div>
-      );
+      )
     }
 
-    return this.props.children;
+    return this.props.children
   }
 }
