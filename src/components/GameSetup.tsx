@@ -154,11 +154,11 @@ export const GameSetup: React.FC<GameSetupProps> = ({
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 {onClearSession && (
-                  <button type="button" onClick={onClearSession} className="rq-button-secondary !min-h-10 !px-3">
+                  <button type="button" onClick={onClearSession} className="rq-button-secondary !px-3">
                     Discard
                   </button>
                 )}
-                <button type="button" onClick={onRestoreSession} className="rq-button-primary !min-h-10 !px-3">
+                <button type="button" onClick={onRestoreSession} className="rq-button-primary !px-3">
                   Resume game
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -196,7 +196,7 @@ export const GameSetup: React.FC<GameSetupProps> = ({
                   </h3>
                   <p className="mt-1 text-xs leading-5 text-ink-soft">Choose the number of teams, then give each one a name.</p>
                 </div>
-                <button type="button" onClick={randomizeNames} className="rq-button-quiet !min-h-10 self-start !px-2.5">
+                <button type="button" onClick={randomizeNames} className="rq-button-quiet self-start !px-2.5">
                   <RefreshCw className="h-4 w-4" aria-hidden="true" />
                   Randomize names
                 </button>

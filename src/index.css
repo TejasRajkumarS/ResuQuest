@@ -97,7 +97,7 @@ button:disabled {
 }
 
 .rq-input::placeholder {
-  color: #7b8c88;
+  color: #526662;
 }
 
 .rq-input:hover {
@@ -167,8 +167,8 @@ button:disabled {
 
 .rq-icon-button {
   display: inline-flex;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;

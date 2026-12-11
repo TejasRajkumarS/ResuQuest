@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { BookOpen, CheckCircle2, ChevronDown, X } from 'lucide-react';
 import { Question } from '../types';
+import { trapTabKey } from '../utils/focusTrap';
 
 interface QuestionReviewModalProps {
   isOpen: boolean;
@@ -16,6 +17,7 @@ export const QuestionReviewModal: React.FC<QuestionReviewModalProps> = ({
 }) => {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -23,6 +25,7 @@ export const QuestionReviewModal: React.FC<QuestionReviewModalProps> = ({
     const previouslyFocused = document.activeElement as HTMLElement | null;
     const focusTimer = window.setTimeout(() => closeButtonRef.current?.focus(), 50);
     const handleKeyDown = (event: KeyboardEvent) => {
+      trapTabKey(event, dialogRef.current);
       if (event.key === 'Escape') onClose();
     };
 
@@ -55,6 +58,7 @@ export const QuestionReviewModal: React.FC<QuestionReviewModalProps> = ({
         onClick={onClose}
       >
         <motion.div
+          ref={dialogRef}
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -6 }}
@@ -72,12 +76,12 @@ export const QuestionReviewModal: React.FC<QuestionReviewModalProps> = ({
                 <p className="mt-0.5 text-xs text-ink-soft">{questions.length} questions used in this tournament</p>
               </div>
             </div>
-            <button ref={closeButtonRef} type="button" onClick={onClose} className="rq-icon-button !h-10 !w-10" aria-label="Close question review">
+            <button ref={closeButtonRef} type="button" onClick={onClose} className="rq-icon-button" aria-label="Close question review">
               <X className="h-5 w-5" aria-hidden="true" />
             </button>
           </header>
 
-          <div className="no-scrollbar flex shrink-0 items-center gap-2 overflow-x-auto border-b border-line bg-white px-4 py-3 sm:px-6 max-w-full w-full">
+          <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line bg-white px-4 py-3 sm:px-6">
             <span className="mr-1 shrink-0 text-[0.65rem] font-extrabold uppercase tracking-[0.09em] text-ink-soft hidden sm:inline">Filter</span>
             {categories.map((category) => {
               const isSelected = selectedCategory === category;
@@ -94,7 +98,7 @@ export const QuestionReviewModal: React.FC<QuestionReviewModalProps> = ({
                   type="button"
                   onClick={() => setSelectedCategory(category)}
                   aria-pressed={isSelected}
-                  className={`min-h-9 shrink-0 rounded-[7px] border px-2 text-xs font-bold transition-colors whitespace-nowrap max-w-[120px] ${
+                  className={`min-h-11 shrink-0 rounded-[7px] border px-2 text-xs font-bold transition-colors whitespace-nowrap max-w-[120px] ${
                     isSelected
                       ? 'border-brand-700 bg-brand-700 text-white'
                       : 'border-line bg-paper-raised text-ink-soft hover:border-brand-200 hover:bg-brand-50 hover:text-brand-800'
@@ -152,7 +156,7 @@ export const QuestionReviewModal: React.FC<QuestionReviewModalProps> = ({
 
           <footer className="flex items-center justify-between gap-4 border-t border-line bg-paper-raised px-4 py-3 sm:px-6">
             <p className="hidden text-xs text-ink-soft sm:block">Open a question to see the answer and career rationale.</p>
-            <button type="button" onClick={onClose} className="rq-button-secondary ml-auto !min-h-10">Close review</button>
+            <button type="button" onClick={onClose} className="rq-button-secondary ml-auto">Close review</button>
           </footer>
         </motion.div>
       </motion.div>

@@ -199,7 +199,7 @@ export const TierRankingResults: React.FC<TierRankingResultsProps> = ({
                       <button
                         type="button"
                         onClick={() => onOpenResumePreview(team.id)}
-                        className="rq-button-secondary !min-h-10 !px-3"
+                        className="rq-button-secondary !px-3"
                         aria-label={`View ${team.name}'s resume draft`}
                       >
                         <FileText className="h-3.5 w-3.5" aria-hidden="true" />

@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { Team } from '../types';
 import { calculateTier } from '../data/tiers';
+import { trapTabKey } from '../utils/focusTrap';
 
 interface ResumePreviewModalProps {
   isOpen: boolean;
@@ -30,6 +31,7 @@ export const ResumePreviewModal: React.FC<ResumePreviewModalProps> = ({
   const [selectedTeamId, setSelectedTeamId] = useState(initialTeamId || teams[0]?.id || '');
   const [copied, setCopied] = useState(false);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (initialTeamId) setSelectedTeamId(initialTeamId);
@@ -41,6 +43,7 @@ export const ResumePreviewModal: React.FC<ResumePreviewModalProps> = ({
     const previouslyFocused = document.activeElement as HTMLElement | null;
     const focusTimer = window.setTimeout(() => closeButtonRef.current?.focus(), 50);
     const handleKeyDown = (event: KeyboardEvent) => {
+      trapTabKey(event, dialogRef.current);
       if (event.key === 'Escape') onClose();
     };
 
@@ -141,6 +144,7 @@ export const ResumePreviewModal: React.FC<ResumePreviewModalProps> = ({
         onClick={onClose}
       >
         <motion.div
+          ref={dialogRef}
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -6 }}
@@ -162,19 +166,19 @@ export const ResumePreviewModal: React.FC<ResumePreviewModalProps> = ({
             </div>
 
             <div className="flex items-center gap-2">
-              <button type="button" onClick={handleCopyText} className="rq-button-secondary !min-h-10 !px-3" title="Copy resume as Markdown">
+              <button type="button" onClick={handleCopyText} className="rq-button-secondary !px-3" title="Copy resume as Markdown">
                 {copied ? <CheckCircle2 className="h-4 w-4 text-brand-600" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
                 <span className="hidden sm:inline">{copied ? 'Copied' : 'Copy'}</span>
               </button>
-              <button type="button" onClick={handleDownloadMarkdown} className="rq-button-secondary !min-h-10 !px-3" title="Download as Markdown">
+              <button type="button" onClick={handleDownloadMarkdown} className="rq-button-secondary !px-3" title="Download as Markdown">
                 <Download className="h-4 w-4" aria-hidden="true" />
                 <span className="hidden sm:inline">Export .md</span>
               </button>
-              <button type="button" onClick={() => window.print()} className="rq-button-secondary !min-h-10 !px-3" title="Print or save as PDF">
+              <button type="button" onClick={() => window.print()} className="rq-button-secondary !px-3" title="Print or save as PDF">
                 <Printer className="h-4 w-4" aria-hidden="true" />
                 <span className="hidden sm:inline">Print</span>
               </button>
-              <button ref={closeButtonRef} type="button" onClick={onClose} className="rq-icon-button !h-10 !w-10" aria-label="Close resume draft">
+              <button ref={closeButtonRef} type="button" onClick={onClose} className="rq-icon-button" aria-label="Close resume draft">
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
@@ -332,7 +336,7 @@ export const ResumePreviewModal: React.FC<ResumePreviewModalProps> = ({
 
           <footer className="rq-no-print flex items-center justify-between gap-4 border-t border-line bg-paper-raised px-4 py-3 sm:px-6">
             <p className="hidden text-xs text-ink-soft sm:block">Use Export .md for an editable draft or Print for a PDF.</p>
-            <button type="button" onClick={onClose} className="rq-button-secondary ml-auto !min-h-10">
+            <button type="button" onClick={onClose} className="rq-button-secondary ml-auto">
               Close draft
             </button>
           </footer>

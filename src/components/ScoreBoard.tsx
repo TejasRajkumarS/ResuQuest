@@ -41,11 +41,11 @@ export const ScoreBoard: React.FC<ScoreBoardProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-1 lg:hidden">
+          <div className="flex items-center gap-2 lg:hidden">
             <button
               type="button"
               onClick={onToggleSound}
-              className="rq-icon-button !h-9 !w-9"
+              className="rq-icon-button"
               aria-label={soundEnabled ? 'Turn sound off' : 'Turn sound on'}
               title={soundEnabled ? 'Turn sound off' : 'Turn sound on'}
             >
@@ -54,7 +54,7 @@ export const ScoreBoard: React.FC<ScoreBoardProps> = ({
             <button
               type="button"
               onClick={onRestart}
-              className="rq-icon-button !h-9 !w-9"
+              className="rq-icon-button"
               aria-label="End game and return to setup"
               title="End game"
             >
@@ -101,7 +101,7 @@ export const ScoreBoard: React.FC<ScoreBoardProps> = ({
           })}
         </div>
 
-        <div className="hidden items-center gap-1 lg:flex">
+        <div className="hidden items-center gap-2 lg:flex">
           <button
             type="button"
             onClick={onToggleSound}
