@@ -8,11 +8,11 @@
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit && eslint .",
-    "typecheck": "tsc --noEmit",
-    "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"*.{js,ts,json,html,md}\"",
-    "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"*.{js,ts,json,html,md}\"",
-    "test": "vitest run"
+    "lint": "eslint .",
+    "format": "prettier --write \"src/**/*.{js,jsx,css}\" \"*.{js,json,html,md}\"",
+    "format:check": "prettier --check \"src/**/*.{js,jsx,css}\" \"*.{js,json,html,md}\"",
+    "test": "vitest run",
+    "serve": "python server.py"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.1.14",
@@ -27,9 +27,6 @@
     "@eslint/js": "^10.0.1",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
-    "@types/node": "^22.14.0",
-    "@types/react": "^19.2.18",
-    "@types/react-dom": "^19.2.4",
     "autoprefixer": "^10.4.21",
     "esbuild": "^0.25.0",
     "eslint": "^10.16.0",
@@ -37,9 +34,6 @@
     "jsdom": "^31.2.0",
     "prettier": "^3.10.2",
     "tailwindcss": "^4.1.14",
-    "tsx": "^4.21.0",
-    "typescript": "~5.8.2",
-    "typescript-eslint": "^8.75.0",
     "vite": "^6.2.3",
     "vitest": "^5.1.2"
   }
