@@ -22,25 +22,65 @@ const QuestionCard = ({
   lastAnswerResult
 }) => {
   const isUntimed = timerDuration === 0;
-  const [timeLeft, setTimeLeft] = useState(timerDuration);
-  const [selectedOption, setSelectedOption] = useState(null);
-  const [hasSubmitted, setHasSubmitted] = useState(false);
+  const [timeLeft, setTimeLeft] = useState(() =>
+    lastAnswerResult
+      ? Math.max(0, timerDuration - (lastAnswerResult.timeSpentSeconds || 0))
+      : timerDuration
+  );
+  const [selectedOption, setSelectedOption] = useState(
+    lastAnswerResult ? lastAnswerResult.selectedOption ?? null : null
+  );
+  const [hasSubmitted, setHasSubmitted] = useState(!!lastAnswerResult);
   const startedAtRef = useRef(0);
   const deadlineRef = useRef(0);
-  const submittedRef = useRef(false);
+  const pausedAtRef = useRef(0);
+  const submittedRef = useRef(!!lastAnswerResult);
   const continueButtonRef = useRef(null);
+  const lastResultRef = useRef(lastAnswerResult);
   useEffect(() => {
+    lastResultRef.current = lastAnswerResult;
+  }, [lastAnswerResult]);
+  useEffect(() => {
+    const restoredResult = lastResultRef.current;
+    if (restoredResult) {
+      setTimeLeft(Math.max(0, timerDuration - (restoredResult.timeSpentSeconds || 0)));
+      setSelectedOption(restoredResult.selectedOption ?? null);
+      setHasSubmitted(true);
+      submittedRef.current = true;
+      deadlineRef.current = 0;
+      startedAtRef.current = 0;
+      pausedAtRef.current = 0;
+      return;
+    }
     setTimeLeft(timerDuration);
     setSelectedOption(null);
     setHasSubmitted(false);
     submittedRef.current = false;
     deadlineRef.current = 0;
     startedAtRef.current = 0;
+    pausedAtRef.current = 0;
   }, [question.id, currentTeam.id, timerDuration]);
   useEffect(() => {
-    if (!timerArmed || hasSubmitted || startedAtRef.current !== 0) return;
-    startedAtRef.current = Date.now();
-    deadlineRef.current = Date.now() + timerDuration * 1e3;
+    if (hasSubmitted) {
+      pausedAtRef.current = 0;
+      return;
+    }
+    if (!timerArmed) {
+      if (startedAtRef.current !== 0 && pausedAtRef.current === 0) {
+        pausedAtRef.current = Date.now();
+      }
+      return;
+    }
+    if (pausedAtRef.current !== 0 && startedAtRef.current !== 0) {
+      const pausedMs = Date.now() - pausedAtRef.current;
+      deadlineRef.current += pausedMs;
+      startedAtRef.current += pausedMs;
+      pausedAtRef.current = 0;
+    }
+    if (startedAtRef.current === 0) {
+      startedAtRef.current = Date.now();
+      deadlineRef.current = Date.now() + timerDuration * 1e3;
+    }
   }, [timerArmed, hasSubmitted, timerDuration]);
   useEffect(() => {
     if (!timerArmed || hasSubmitted || isRoundComplete || startedAtRef.current === 0) return;
@@ -77,8 +117,14 @@ const QuestionCard = ({
         return;
       }
       if (target === continueButtonRef.current) return;
+      if (!timerArmed) return;
       if (hasSubmitted) {
         if (event.key === "Enter" || event.key === " ") {
+          const interactiveTarget =
+            target && typeof target.closest === "function"
+              ? target.closest('button, a, select, textarea, input, [role="button"]')
+              : null;
+          if (interactiveTarget) return;
           event.preventDefault();
           onNextQuestion();
         }
@@ -96,7 +142,7 @@ const QuestionCard = ({
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [hasSubmitted, isRoundComplete, question.options, onNextQuestion, handleSelectOption]);
+  }, [hasSubmitted, isRoundComplete, question.options, onNextQuestion, handleSelectOption, timerArmed]);
   const isTimerCritical = !isUntimed && timeLeft <= 5;
   const roundProgress = Math.min(100, Math.max(0, roundNumber / Math.max(totalRounds, 1) * 100));
   const timedOut = lastAnswerResult?.selectedOption === -1;

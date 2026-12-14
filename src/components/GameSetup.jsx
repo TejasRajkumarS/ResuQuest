@@ -108,6 +108,11 @@ const GameSetup = ({
       );
     }
   };
+  const handleResetBank = () => {
+    onResetQuestions();
+    setBankImportError(null);
+    setBankImportMessage(null);
+  };
   const handleSubmit = (event) => {
     event.preventDefault();
     const validNames = teamNames.map((name, index) => name.trim() || `Team ${index + 1}`);
@@ -414,7 +419,7 @@ const GameSetup = ({
     className="sr-only"
     onChange={handleImportFile}
   />
-                {questionBankSource === "custom" && <button type="button" onClick={onResetQuestions} className="rq-button-quiet">
+                {questionBankSource === "custom" && <button type="button" onClick={handleResetBank} className="rq-button-quiet">
                     Restore bundled bank
                   </button>}
               </div>

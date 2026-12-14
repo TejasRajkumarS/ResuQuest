@@ -85,6 +85,7 @@ function App() {
           currentQuestionIndex,
           currentTeamTurnIndex,
           answerRecords,
+          lastAnswerResult: lastAnswerResult || null,
           timestamp: Date.now()
         };
         localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(payload));
@@ -98,7 +99,8 @@ function App() {
     teamQuestionsMap,
     currentQuestionIndex,
     currentTeamTurnIndex,
-    answerRecords
+    answerRecords,
+    lastAnswerResult
   ]);
   const handleRestoreSession = () => {
     const parsed = parseStoredSession(localStorage.getItem(SESSION_STORAGE_KEY));
@@ -112,6 +114,39 @@ function App() {
     setCurrentQuestionIndex(parsed.currentQuestionIndex);
     setCurrentTeamTurnIndex(parsed.currentTeamTurnIndex);
     setAnswerRecords(parsed.answerRecords || []);
+    let restoredLastAnswer = void 0;
+    if (parsed.stage === "playing") {
+      const storedLastAnswer = parsed.lastAnswerResult;
+      if (
+        storedLastAnswer &&
+        typeof storedLastAnswer.isCorrect === "boolean" &&
+        typeof storedLastAnswer.selectedOption === "number"
+      ) {
+        restoredLastAnswer = storedLastAnswer;
+      } else {
+        const records = parsed.answerRecords || [];
+        const lastRecord = records[records.length - 1];
+        const pendingTeam = parsed.teams?.[parsed.currentTeamTurnIndex];
+        const pendingQuestion = pendingTeam
+          ? parsed.teamQuestionsMap?.[pendingTeam.id]?.[parsed.currentQuestionIndex]
+          : void 0;
+        if (
+          lastRecord &&
+          pendingTeam &&
+          pendingQuestion &&
+          lastRecord.teamId === pendingTeam.id &&
+          lastRecord.questionId === pendingQuestion.id
+        ) {
+          restoredLastAnswer = {
+            isCorrect: lastRecord.isCorrect,
+            selectedOption: lastRecord.selectedOption,
+            timeSpentSeconds: lastRecord.timeSpentSeconds
+          };
+        }
+      }
+    }
+    setLastAnswerResult(restoredLastAnswer);
+    setShowTurnTransition(parsed.stage === "playing" && !restoredLastAnswer);
     setStage(parsed.stage);
     setHasSavedSession(false);
   };
@@ -221,6 +256,7 @@ function App() {
     setLastAnswerResult({
       isCorrect,
       selectedOption,
+      timeSpentSeconds,
       unlockedImpact: isCorrect ? currentQuestion.resumeImpact : void 0
     });
   };
@@ -244,6 +280,7 @@ function App() {
     setIsPreviewOpen(true);
   };
   const handleRestart = () => {
+    handleClearSession();
     setStage("setup");
   };
   const allAssignedQuestions = Object.values(teamQuestionsMap).flat();
@@ -280,7 +317,7 @@ function App() {
     roundNumber={currentQuestionIndex + 1}
     totalRounds={settings.totalQuestions}
     timerDuration={settings.timerSeconds}
-    timerArmed={!showTurnTransition}
+    timerArmed={!showTurnTransition && !isPreviewOpen && !isReviewOpen}
     onAnswerSubmit={handleAnswerSubmit}
     onNextQuestion={handleNextQuestion}
     isRoundComplete={!!lastAnswerResult}

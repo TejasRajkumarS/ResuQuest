@@ -99,7 +99,7 @@ const QuestionReviewModal = ({
           <div className="flex-1 overflow-y-auto bg-paper px-3 py-4 sm:px-6 sm:py-6">
             <div className="w-full space-y-2.5">
               {filteredQuestions.map((question, index) => <details
-    key={question.id}
+    key={`${question.id}-${index}`}
     className="group overflow-hidden rounded-[12px] border border-line bg-paper-raised"
   >
                   <summary className="flex min-h-16 cursor-pointer list-none items-center gap-4 px-4 py-3.5 marker:hidden sm:px-5">
